@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${SCCS_DB_URL:jdbc:mysql://localhost:3306/sccs}
+    username: ${SCCS_DB_USER:sccs}
+    password: ${SCCS_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+sccs:
+  jwt:
+    secret: ${SCCS_JWT_SECRET:}
+    issuer: sccs
+    ttl-seconds: 900
+  frontend-origin: ${SCCS_FRONTEND_ORIGIN:http://localhost:5173}
