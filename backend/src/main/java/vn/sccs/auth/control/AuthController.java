@@ -1,6 +1,10 @@
-package vn.sccs.auth;
+package vn.sccs.auth.control;
 
 import jakarta.validation.Valid;
+import vn.sccs.auth.model.LoginRequest;
+import vn.sccs.auth.service.AuthService;
+import vn.sccs.auth.view.LoginResponse;
+import vn.sccs.auth.view.CurrentUserResponse;
 import jakarta.validation.constraints.*;
 import org.springframework.http.*;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -14,16 +18,14 @@ import java.util.Map;
 public class AuthController {
     private final AuthService auth;
     public AuthController(AuthService auth) { this.auth = auth; }
-    public record LoginRequest(@NotBlank @Email @Size(max=254) String email,
-                               @NotBlank @Size(max=72) String password) {}
     @PostMapping("/login")
-    public ResponseEntity<AuthService.LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .body(auth.login(request.email(), request.password()));
     }
     @GetMapping("/me")
-    public Map<String, String> me(@AuthenticationPrincipal Jwt jwt) {
-        return Map.of("accountId", jwt.getSubject(), "role", jwt.getClaimAsString("role"));
+    public CurrentUserResponse me(@AuthenticationPrincipal Jwt jwt) {
+        return new CurrentUserResponse(jwt.getSubject(), jwt.getClaimAsString("role"));
     }
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt jwt) {

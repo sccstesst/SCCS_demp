@@ -1,4 +1,4 @@
-package vn.sccs.auth;
+package vn.sccs.auth.config;
 
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.core.*;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import vn.sccs.identity.AccountRepository;
+import vn.sccs.auth.repo.RevokedTokenRepository;
 
 @Configuration
 public class JwtConfig {

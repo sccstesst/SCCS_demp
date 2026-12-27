@@ -1,4 +1,4 @@
-package vn.sccs.auth;
+package vn.sccs.auth.service;
 
 import java.time.Instant;
 import java.util.Locale;
@@ -11,6 +11,9 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.sccs.identity.AccountRepository;
+import vn.sccs.auth.entity.RevokedToken;
+import vn.sccs.auth.repo.RevokedTokenRepository;
+import vn.sccs.auth.view.LoginResponse;
 
 @Service
 public class AuthService {
@@ -46,5 +49,4 @@ public class AuthService {
     public void logout(Jwt jwt) {
         revoked.save(new RevokedToken(jwt.getId(), jwt.getExpiresAt()));
     }
-    public record LoginResponse(String accessToken, String tokenType, long expiresIn, String role) {}
 }

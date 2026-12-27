@@ -1,4 +1,4 @@
-package vn.sccs.auth;
+package vn.sccs.auth.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;

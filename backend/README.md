@@ -34,3 +34,18 @@ The default schema is created by V1__identity_and_revoked_tokens.sql. Existing d
 ## Verification
 
 The automated tests use H2 and exercise login, roles, invalid credentials, bearer access and logout. Run the Postman collection for HTTP verification against a running server. MySQL integration requires a separate environment test.
+
+## Auth package structure
+
+~~~text
+vn.sccs.auth
+  control/  REST endpoints
+  model/    validated request DTOs
+  view/     response DTOs
+  entity/   JPA entities for revoked tokens
+  repo/     Spring Data JPA repositories
+  service/  login and logout business logic
+  config/   JWT, security and CORS configuration
+~~~
+
+Account persistence remains in the identity module. Both Account and RevokedToken use JPA entities and JpaRepository. The view package contains JSON response DTOs for the REST API.
