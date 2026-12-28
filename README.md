@@ -7,6 +7,7 @@ Smart Campus Cabinet System — MVP tích hợp Web, AI và IoT.
 - [Quy trình branch, PR và commit](docs/COMMIT_CONVENTION.md)
 - [Yêu cầu công nghệ](TECHNOLOGY_REQUIREMENTS.md)
 - [Backend và API xác thực](backend/README.md)
+- [Firmware và đấu dây IoT SCCS-29](iot/README.md)
 - [Postman SCCS-16](docs/SCCS-16-auth.postman_collection.json)
 
 ## Luồng phát triển
