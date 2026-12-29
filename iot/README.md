@@ -37,7 +37,7 @@ Cài PlatformIO Core. Bo demo hiện dùng Active HIGH trên GPIO27. Mặc đị
 .\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity DISABLED
 ~~~
 
-Đóng kết nối serial trong web hoặc dừng demo trước khi nạp. Khi chưa rõ cực kích, bỏ tham số RelayPolarity để nạp bản tắt relay.
+Đóng kết nối serial trong web hoặc dừng demo trước khi nạp. Khi chưa rõ cực kích, dùng -RelayPolarity DISABLED để nạp bản tắt relay.
 
 ## Chạy demo
 
