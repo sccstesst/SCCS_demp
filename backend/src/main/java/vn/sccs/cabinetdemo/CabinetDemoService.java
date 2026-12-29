@@ -23,6 +23,8 @@ public class CabinetDemoService {
             Long raw, String updatedAt, String message) {}
     public record PortInfo(String name, String description) {}
     private final ObjectMapper json;
+    private final CabinetNetworkClient network;
+    private long lastNetworkPoll;
     private final ScheduledExecutorService reader = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "cabinet-serial"); t.setDaemon(true); return t;
     });
@@ -39,6 +41,7 @@ public class CabinetDemoService {
 
     public CabinetDemoService(ObjectMapper json) {
         this.json = json;
+        this.network = new CabinetNetworkClient(json);
         reader.scheduleWithFixedDelay(this::poll, 50, 50, TimeUnit.MILLISECONDS);
     }
 
@@ -70,6 +73,14 @@ public class CabinetDemoService {
         return snapshot();
     }
 
+    public synchronized Snapshot connectNetwork(String address) {
+        closePort(); clearReading(); mode = "SIMULATOR"; portName = "";
+        applyTelemetry(network.connect(address));
+        mode = "NETWORK"; portName = address; lastNetworkPoll = System.currentTimeMillis();
+        message = "Da ket noi ESP32 qua Wi-Fi";
+        return snapshot();
+    }
+
     public synchronized Snapshot simulator() {
         closePort(); mode = "SIMULATOR"; portName = ""; clearReading();
         simLoad = simZero = 0; simFactor = 1; simCalibrated = true; simPulseUntil = 0;
@@ -88,14 +99,22 @@ public class CabinetDemoService {
                 simCalibrated ? (simLoad - simZero) / simFactor : null,
                 Math.round(simLoad), Instant.now().toString(), message);
         }
-        boolean online = port != null && lastSeen > 0 && System.currentTimeMillis() - lastSeen < 4000;
+        boolean online = (port != null || mode.equals("NETWORK")) && lastSeen > 0 && System.currentTimeMillis() - lastSeen < 4000;
         return new Snapshot(mode, portName, online, online && scaleOnline, online && calibrated,
             online && relayEnabled, online && pulseActive, online ? grams : null,
             online ? raw : null, lastSeen > 0 ? Instant.ofEpochMilli(lastSeen).toString() : null,
-            online ? "Đã nhận dữ liệu ESP32" : message);
+            online ? (mode.equals("NETWORK") ? "Đã nhận dữ liệu ESP32 qua Wi-Fi" : "Đã nhận dữ liệu ESP32") : message);
     }
 
     private synchronized void poll() {
+        if (mode.equals("NETWORK")) {
+            long now = System.currentTimeMillis();
+            if (now - lastNetworkPoll < 1000) return;
+            lastNetworkPoll = now;
+            try { applyTelemetry(network.state()); }
+            catch (ResponseStatusException e) { message = e.getReason(); }
+            return;
+        }
         if (port == null) return;
         try {
             int available = port.bytesAvailable();
@@ -123,13 +142,7 @@ public class CabinetDemoService {
             JsonNode n = json.readTree(line.substring(prefix + 10));
             if ("telemetry".equals(n.path("type").asText()) &&
                     "sccs-single-scale-v1".equals(n.path("firmware").asText())) {
-                lastSeen = System.currentTimeMillis();
-                scaleOnline = n.path("connected").asBoolean();
-                calibrated = n.path("calibrated").asBoolean();
-                relayEnabled = n.path("relayEnabled").asBoolean();
-                pulseActive = n.path("pulseActive").asBoolean();
-                grams = n.path("grams").isNumber() ? n.get("grams").doubleValue() : null;
-                raw = n.path("raw").isIntegralNumber() ? n.get("raw").longValue() : null;
+                applyTelemetry(n);
             } else if ("ack".equals(n.path("type").asText())) {
                 var f = pending.remove(n.path("requestId").asText());
                 if (f != null) f.complete(n.path("result").asText());
@@ -137,10 +150,38 @@ public class CabinetDemoService {
         } catch (Exception ignored) { /* Ignore boot logs and malformed frames. */ }
     }
 
+    private void applyTelemetry(JsonNode n) {
+        if (!"telemetry".equals(n.path("type").asText()) ||
+                !"sccs-single-scale-v1".equals(n.path("firmware").asText()))
+            throw error(HttpStatus.SERVICE_UNAVAILABLE, "Sai firmware ESP32.");
+        lastSeen = System.currentTimeMillis();
+        scaleOnline = n.path("connected").asBoolean();
+        calibrated = n.path("calibrated").asBoolean();
+        relayEnabled = n.path("relayEnabled").asBoolean();
+        pulseActive = n.path("pulseActive").asBoolean();
+        grams = n.path("grams").isNumber() ? n.get("grams").doubleValue() : null;
+        raw = n.path("raw").isIntegralNumber() ? n.get("raw").longValue() : null;
+    }
+
     public Snapshot command(String action, Double mass) {
         CompletableFuture<String> ack;
         String id = UUID.randomUUID().toString();
         synchronized (this) {
+            if ("NETWORK".equals(mode)) {
+                Snapshot s = snapshot();
+                if (!s.deviceOnline()) throw error(HttpStatus.CONFLICT, "ESP32 chưa kết nối.");
+                if (action.equals("OPEN") && !s.relayEnabled())
+                    throw error(HttpStatus.CONFLICT, "Relay chưa được bật trong firmware.");
+                if (action.equals("CAL") && (mass == null || !Double.isFinite(mass) || mass < 1 || mass > 5000))
+                    throw error(HttpStatus.BAD_REQUEST, "Khối lượng chuẩn phải từ 1 đến 5000 g.");
+                String result = network.command(action, mass).path("result").asText();
+                if (!result.equals("ok") && !result.equals("pulse_started"))
+                    throw error(HttpStatus.CONFLICT, "ESP32 từ chối lệnh: " + result);
+                // A failed refresh must not cause a successfully acknowledged command to be retried.
+                try { applyTelemetry(network.state()); } catch (ResponseStatusException ignored) {}
+                message = "ESP32 xác nhận: " + result;
+                return snapshot();
+            }
             if ("SIMULATOR".equals(mode)) {
                 switch (action) {
                     case "OPEN" -> { simPulseUntil = System.currentTimeMillis() + 3000; message = "Mô phỏng xung mở khóa 3 giây"; }

@@ -64,3 +64,22 @@ pio run -e esp32dev -e demo-low -e demo-high
 ~~~
 
 Bản demo dùng USB serial tại máy chạy backend. Không triển khai profile dev hoặc tài khoản mẫu ra Internet. Việc đo cân, kích relay và điện áp cần xác minh trên phần cứng thực tế.
+
+
+## Kết nối Wi-Fi cho demo
+
+Firmware demo dùng Wi-Fi 2,4 GHz và HTTP nội bộ có chữ ký HMAC. Web gọi ESP32 qua backend trên máy tính. Hai thiết bị cần cùng mạng LAN, không bật cô lập thiết bị. Dữ liệu không được mã hóa trên LAN, chỉ dùng trong mạng tin cậy.
+
+1. Ngắt nguồn 12V của khóa trước khi nạp. Chạy `./scripts/setup-cabinet-network.ps1` tại thư mục gốc để tạo cặp khóa cục bộ. Giữ kín hai file khóa, không đưa lên Git.
+
+2. Bấm Mô phỏng trên web nếu COM đang được dùng, cắm USB ESP32 và chạy `cd iot/firmware` rồi `pio run -e demo-high -t upload --upload-port COM3`. Đây là lần nạp ban đầu cho tính năng Wi-Fi.
+
+3. Chạy `./scripts/setup-cabinet-network.ps1 -ShowSetupPassword` tại thư mục gốc để xem mật khẩu điểm truy cập SCCS-Cabinet-Setup. Khi ESP32 chưa kết nối Wi-Fi khoảng 15 giây, dùng điện thoại kết nối điểm truy cập này rồi mở http://192.168.4.1/setup.
+
+4. Nhập tên và mật khẩu Wi-Fi 2,4 GHz của bạn. Trang hiển thị IP ESP32 khi kết nối thành công. Mật khẩu Wi-Fi được lưu trên ESP32. Không gửi mật khẩu lên Git hoặc chat.
+
+5. Khởi động lại demo bằng `./scripts/run-cabinet-demo.ps1` để backend và giao diện nhận bản mới. Mở web, nhập IP vào mục Kết nối ESP32 qua mạng rồi bấm Kết nối Wi-Fi. Sau đó không cần COM3 để điều khiển. Giữ nguồn phù hợp cho ESP32, relay và khóa.
+
+Nếu ESP32 đã lưu mạng nhưng cần đổi mạng, khi mạng cũ không truy cập được điểm thiết lập sẽ xuất hiện lại. Nếu đổi khóa HMAC, phải nạp lại firmware và dùng đúng cặp khóa ở backend.
+
+ACK xác nhận ESP32 đã kích relay, chưa xác nhận chốt khóa thực sự mở. Chỉ nối khóa 12V sau khi kiểm tra dây, cực tính, định mức và thời gian cấp điện.

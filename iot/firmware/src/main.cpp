@@ -6,10 +6,12 @@
 #include <Preferences.h>
 #include <cmath>
 #include <time.h>
+#include <esp_timer.h>
 #include "pins.h"
 #include "device_config_defaults.h"
 #include "mqtt_link.h"
 #include "command_guard.h"
+#include "lan_link.h"
 
 namespace {
 HX711 scale;
@@ -24,8 +26,17 @@ uint32_t lastSequence = 0;
 char activeSession[64]{};
 constexpr unsigned long pulseMs = 3000;
 
+#if SCCS_RELAY_ENABLED
+esp_timer_handle_t relayTimer = nullptr;
+void relayCutoff(void*) {
+    digitalWrite(pins::relay, SCCS_RELAY_ACTIVE_LEVEL == HIGH ? LOW : HIGH);
+}
+#endif
+
+
 void stopRelay() {
 #if SCCS_RELAY_ENABLED
+    if (relayTimer) esp_timer_stop(relayTimer);
     digitalWrite(pins::relay, SCCS_RELAY_ACTIVE_LEVEL == HIGH ? LOW : HIGH);
 #endif
     pulseActive = false;
@@ -36,6 +47,9 @@ const char* startPulse() {
     return "relay_disabled";
 #else
     if (pulseActive) return "busy";
+    // Independent cutoff also runs if a network request stalls the main loop.
+    if (!relayTimer || esp_timer_start_once(relayTimer, pulseMs * 1000) != ESP_OK)
+        return "timer_error";
     digitalWrite(pins::relay, SCCS_RELAY_ACTIVE_LEVEL);
     pulseStarted = millis();
     pulseActive = true;
@@ -107,8 +121,7 @@ void handleSerial(char* line) {
     serialAck(id, result);
 }
 
-void report() {
-    StaticJsonDocument<256> doc;
+void fillTelemetry(JsonDocument& doc) {
     doc["type"] = "telemetry";
     doc["firmware"] = "sccs-single-scale-v1";
     doc["connected"] = hasReading;
@@ -117,6 +130,11 @@ void report() {
     doc["pulseActive"] = pulseActive;
     if (hasReading) doc["raw"] = rawValue; else doc["raw"] = nullptr;
     if (calibrated && hasReading) doc["grams"] = grams; else doc["grams"] = nullptr;
+}
+
+void report() {
+    StaticJsonDocument<384> doc;
+    fillTelemetry(doc);
     Serial.print("SCCS_JSON "); serializeJson(doc, Serial); Serial.println();
     if (displayReady) {
         oled.clearDisplay(); oled.setTextSize(2); oled.setTextColor(SSD1306_WHITE);
@@ -152,11 +170,24 @@ void processMqtt(const DeviceCommand& cmd) {
 }
 }
 
+void fillCabinetTelemetry(JsonDocument& doc) { fillTelemetry(doc); }
+
+const char* executeCabinetCommand(const char* action, float mass) {
+    if (!strcmp(action, "TARE")) return tare();
+    if (!strcmp(action, "CAL")) return calibrate(mass);
+    if (!strcmp(action, "OPEN")) return activeSession[0] ? "busy" : startPulse();
+    return "invalid_command";
+}
+
 void setup() {
     Serial.begin(115200);
 #if SCCS_RELAY_ENABLED
     digitalWrite(pins::relay, SCCS_RELAY_ACTIVE_LEVEL == HIGH ? LOW : HIGH);
     pinMode(pins::relay, OUTPUT);
+    esp_timer_create_args_t timerArgs{};
+    timerArgs.callback = relayCutoff;
+    timerArgs.name = "relay-cutoff";
+    esp_timer_create(&timerArgs, &relayTimer);
 #endif
     stopRelay();
     storageReady = prefs.begin("sccs-iot", false);
@@ -172,6 +203,7 @@ void setup() {
     displayReady = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C, false, false);
 #endif
     beginMqtt();
+    beginLan();
 }
 
 void loop() {
@@ -187,6 +219,7 @@ void loop() {
         else overflow = true;
     }
     if (pulseActive && millis() - pulseStarted >= pulseMs) stopRelay();
+    pollLan();
     DeviceCommand cmd{};
     while (nextCommand(cmd)) processMqtt(cmd);
     if (scale.is_ready() && millis() - lastRead >= 150) {

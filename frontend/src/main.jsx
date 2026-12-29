@@ -10,6 +10,7 @@ function App() {
   const [state, setState] = useState(null)
   const [ports, setPorts] = useState([])
   const [port, setPort] = useState('')
+  const [address, setAddress] = useState('')
   const [load, setLoad] = useState(0)
   const [mass, setMass] = useState(500)
   const [error, setError] = useState('')
@@ -96,6 +97,13 @@ function App() {
           <button disabled={!port || busy} onClick={() => act('/connect', { port }, 'Kết nối USB')}>Kết nối</button>
           <button className="ghost" onClick={refreshPorts}>Quét lại</button>
           <button className="ghost" disabled={busy} onClick={() => act('/simulator', {}, 'Chuyển chế độ')}>Mô phỏng</button></div>
+      </section>
+      <section className="connection card">
+        <div><div className="eyebrow">WI-FI</div><h2>Kết nối ESP32 qua mạng</h2>
+          <p>Nhập địa chỉ IPv4 của ESP32 trên cùng mạng LAN.</p></div>
+        <div className="controls"><input value={address} onChange={e => setAddress(e.target.value.trim())}
+          placeholder="192.168.1.100" aria-label="IPv4 ESP32" />
+          <button disabled={!address || busy} onClick={() => act('/network', { address }, 'Kết nối Wi-Fi')}>Kết nối Wi-Fi</button></div>
       </section>
       <div className="grid">
         <section className="card metric"><div className="eyebrow">01 · LOAD CELL</div><h2>Khối lượng hiện tại</h2>

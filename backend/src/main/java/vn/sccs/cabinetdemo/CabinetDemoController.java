@@ -14,6 +14,7 @@ public class CabinetDemoController {
     private final CabinetDemoService service;
     public CabinetDemoController(CabinetDemoService service) { this.service = service; }
     public record PortRequest(String port) {}
+    public record NetworkRequest(String address) {}
     public record WeightRequest(double grams) {}
     public record CommandRequest(String action, Double grams) {}
 
@@ -27,6 +28,9 @@ public class CabinetDemoController {
     @GetMapping("/ports") public List<CabinetDemoService.PortInfo> ports() { return service.ports(); }
     @PostMapping("/connect") public CabinetDemoService.Snapshot connect(@RequestBody PortRequest r) {
         return service.connect(r.port());
+    }
+    @PostMapping("/network") public CabinetDemoService.Snapshot network(@RequestBody NetworkRequest r) {
+        return service.connectNetwork(r.address());
     }
     @PostMapping("/simulator") public CabinetDemoService.Snapshot simulator() { return service.simulator(); }
     @PostMapping("/weight") public CabinetDemoService.Snapshot weight(@RequestBody WeightRequest r) {

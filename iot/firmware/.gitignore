@@ -1,2 +1,4 @@
 .pio/
 include/device_config.h
+
+include/lan_demo_secret.h
