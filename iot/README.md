@@ -1,75 +1,65 @@
-# SCCS-29 — Firmware và đấu dây tủ
+# Demo một tủ SCCS-29
 
-Firmware ESP32 DevKit V1, PlatformIO Arduino, hai HX711, OLED SSD1306, reed cửa, nút tare và relay 2 kênh dùng kênh 1. Sơ đồ tham chiếu là [Wokwi-Matched.fzz](hardware/Smart-Campus-Cabinet-Wokwi-Matched.fzz). Code cũ trong demo dùng một HX711 và relay GPIO26. Theo sơ đồ Fritzing, GPIO26 dành cho reed và relay dùng GPIO27.
+Demo dùng React, Spring Boot và ESP32 qua USB serial. MQTT TLS vẫn có trong firmware cho tích hợp sau. Demo local không cần broker, Wi-Fi hoặc MySQL. API phần cứng chỉ bật với profile dev và quyền ADMIN.
 
 ## Đấu dây
 
-Ngắt nguồn trước khi đấu. Đối chiếu nhãn chân thực tế trên từng module. Số GPIO bên dưới là số GPIO của ESP32, không phải thứ tự chân trên đầu cắm.
+Ngắt nguồn trước khi đấu. Đối chiếu nhãn trên module thực tế.
 
-| Thiết bị | Chân | Nối tới |
-|---|---|---|
-| HX711 A | VCC / GND | 3V3 / GND ESP32 |
-| HX711 A | DT / SCK | GPIO19 / GPIO18 |
-| HX711 B | VCC / GND | 3V3 / GND ESP32 |
-| HX711 B | DT / SCK | GPIO32 / GPIO33 |
-| Loadcell A | E+, E−, A+, A− | Cùng nhãn trên HX711 A |
-| Loadcell B | E+, E−, A+, A− | Cùng nhãn trên HX711 B |
-| OLED | VCC / GND | 3V3 / GND |
-| OLED | SDA / SCL | GPIO21 / GPIO22 |
-| Reed cửa | SW1 / SW2 | GPIO26 / GND |
-| Nút TARE | Hai tiếp điểm | GPIO25 / GND |
-| Relay 5V | IN1 / GND | GPIO27 / GND chung |
-| Relay 5V | VCC | 5V từ đầu ra buck đã đo và chỉnh |
-| Buck LM2596 | IN+ / IN− | Nguồn 12V + / − |
-| Buck LM2596 | OUT+ / OUT− | VIN 5V của ESP32 / GND chung, kiểm tra định mức board |
-| Relay và khóa 12V | COM1 / NO1 | COM1 nối +12V, NO1 nối cực + khóa |
-| Khóa 12V | Cực − | GND nguồn 12V |
-| Diode dập xung | K / A | K vào cực + khóa, A vào cực − khóa |
+| Thiết bị | Nối tới |
+|---|---|
+| HX711 DT | ESP32 GPIO19 |
+| HX711 SCK | ESP32 GPIO18 |
+| HX711 VCC / GND | ESP32 3V3 / GND |
+| Loadcell | E+, E−, A+, A− trên HX711 theo nhãn/datasheet |
+| Relay IN1 | ESP32 GPIO27, kiểm tra mức logic 3,3V tương thích |
+| Relay VCC / GND | LM2596 OUT+ 5V / OUT− |
+| Relay IN2, NC1 | Để trống |
+| Adapter +12V | LM2596 IN+ và relay COM1 |
+| Adapter GND | LM2596 IN− và dây âm khóa |
+| LM2596 OUT+ / OUT− | VIN/5V và GND ESP32 |
+| Relay NO1 | Dây dương khóa LY-03 |
+| Diode 1N4007 | Vạch bạc vào dây dương khóa, đầu còn lại vào dây âm khóa |
 
-Chỉ dùng sơ đồ diode trên cho khóa DC phù hợp. Kiểm tra dòng khóa, định mức tiếp điểm relay, nguồn và cầu chì. Không cấp 12V vào ESP32, HX711 hoặc GPIO. Đo OUT của buck trước khi nối ESP32. Không cấp cuộn khóa trực tiếp từ GPIO. Xác minh đầu vào relay tương thích logic 3,3V, cực kích hoạt và điện trở giữ trạng thái tắt khi ESP32 khởi động. Dùng mạch đệm phù hợp nếu module yêu cầu 5V. Không đồng thời cấp nguồn USB và VIN nếu board không hỗ trợ. Màu dây loadcell không thống nhất giữa nhà sản xuất, hãy xác nhận nhãn hoặc datasheet.
+GPIO21 là SDA của OLED tùy chọn. OLED còn cần SCL GPIO22, VCC 3V3 và GND. Mặc định OLED tắt. Có thể đặt SCCS_OLED_ENABLED thành 1 trong file cấu hình local nếu có đủ dây. GPIO21 không phải dây tín hiệu thứ ba của HX711.
 
-Reed chỉ cho biết cửa đóng/mở, không xác nhận chốt khóa đã khóa. Kiểm tra tiếp điểm bằng đồng hồ và chỉnh SCCS_REED_CLOSED_LEVEL nếu cần.
+Đo đầu ra LM2596 trước khi nối, chỉnh khoảng 5,0V. Kiểm tra dòng khóa, định mức nguồn và tiếp điểm relay. Với module có JD-VCC/VCC, chỉ nối jumper theo hướng dẫn của chính module. Không đưa 5V hoặc 12V vào GPIO. Nếu relay không tương thích mức 3,3V, cần mạch đệm phù hợp. Dùng điện trở giữ relay ở mức tắt khi khởi động theo loại module. Tránh cấp đồng thời USB và VIN nếu board không hỗ trợ. Để kiểm tra lần đầu, ngắt tải khóa và xác minh cực kích relay.
 
-## Build và cấu hình
+## Nạp firmware
 
-Trong thư mục `iot/firmware` với PlatformIO Core
+Cài PlatformIO Core. Cắm ESP32 qua USB có truyền dữ liệu, kiểm tra cổng COM. Xác minh relay kích LOW hay HIGH trước khi chọn. Script mặc định giữ relay tắt.
 
 ~~~powershell
-Copy-Item include/device_config.example.h include/device_config.h
-# Điền Wi-Fi, URI mqtts://, CA PEM và tài khoản broker vào file local
-pio run
-pio run -t upload
-pio device monitor -b 115200
+& "$env:USERPROFILE/.platformio/penv/Scripts/pio.exe" device list
+# Ví dụ sau khi đã xác minh relay kích LOW
+.\scripts\flash-cabinet.ps1 -Port COM5 -RelayPolarity LOW
+# Nếu relay kích HIGH, dùng -RelayPolarity HIGH
 ~~~
 
-`device_config.h` được Git bỏ qua. Mỗi tủ dùng một SCCS_CABINET_ID duy nhất. MQTT chỉ khởi động khi có Wi-Fi, URI TLS và CA. Relay mặc định bị vô hiệu hóa. Sau khi kiểm tra mức điện và cực kích hoạt, đặt SCCS_RELAY_ENABLED thành 1 và SCCS_RELAY_ACTIVE_LEVEL đúng với module trong file local. Không commit mật khẩu hoặc CA private key. Broker cần ACL chỉ cho backend được gửi lệnh đến đúng tủ.
+Đóng kết nối serial trong web hoặc dừng demo trước khi nạp. Khi chưa rõ cực kích, bỏ tham số RelayPolarity để nạp bản tắt relay.
 
-## Hiệu chuẩn
+## Chạy demo
 
-Để hai khay trống và ổn định, gửi `TARE A` hoặc `TARE B` qua Serial. Nút GPIO25 tare cả hai khay. Đặt vật có khối lượng đã biết lên từng khay, gửi `CAL A 500` hoặc `CAL B 500` với số gram thực tế. Hệ số và điểm 0 được lưu trong NVS. Chỉ gửi gram khi khay đã hiệu chuẩn. Sau khi thay loadcell hoặc kết cấu, hiệu chuẩn lại. OLED hiển thị trạng thái cửa và số đo.
+Cần JDK 21, Maven, Node.js và npm. Từ thư mục gốc
 
-## MQTT
+~~~powershell
+.\scripts\run-cabinet-demo.ps1
+~~~
 
-Topic gốc `sccs/cabinets/{cabinetId}`.
+Mở http://127.0.0.1:5173 . Tài khoản dev được điền sẵn, admin@sccs.test và SccsDemo123!. Chọn cổng COM của ESP32 rồi bấm Kết nối. Mỗi cổng chỉ được một chương trình sử dụng. Bấm Quét lại nếu vừa cắm board. Nếu chưa có board, chế độ Mô phỏng cho phép thử tải và xung relay mô phỏng, có nhãn rõ trên giao diện.
 
-| Topic | Hướng | Nội dung |
-|---|---|---|
-| /command | Backend → ESP32 | JSON, QoS 1, không retain |
-| /ack | ESP32 → Backend | requestId, sessionId, sequence, result |
-| /weight/A và /weight/B | ESP32 → Backend | eventId, sessionId, timestampMs, trayId, raw, grams, calibrated |
-| /status | ESP32 → Backend | online, door, relayPulseActive, trạng thái đo, timestamp; retain, có LWT offline |
-
-Lệnh gồm `cabinetId`, `sessionId`, `requestId`, `sequence` tăng dần theo tủ, `issuedAt`, `expiresAt` tính bằng Unix giây và `action` là UNLOCK hoặc LOCK. Thời hạn tối đa 30 giây. ESP32 cần đồng bộ giờ qua NTP. Lệnh có cờ retained khi nhận, hết hạn, sai tủ hoặc sequence đã dùng bị từ chối. Broker phải cấm lưu retained command vì MQTT có thể bỏ cờ retained khi chuyển tiếp trực tiếp. Sequence được lưu trước khi kích relay. UNLOCK kích relay trong 3 giây. ACK pulse_started xác nhận xung điện đã được yêu cầu. LOCK tắt relay và kết thúc ngữ cảnh của phiên. Backend phải quản lý sequence bền vững và phiên, đồng thời xác nhận trạng thái cửa từ reed. Session trong firmware mất khi khởi động lại, cần backend đối soát. Khi chưa có phiên hoặc giờ chưa đồng bộ, trường tương ứng là null.
-
-Contract này cần được backend EP04 và AI thống nhất trước khi tích hợp. Broker TLS, phần cứng thực và luồng backend chưa được kiểm thử trong môi trường phát triển này.
+Để hiệu chuẩn cân, làm trống khay rồi bấm Tare về 0. Đặt vật chuẩn, nhập số gram và bấm Hiệu chuẩn. Hệ số lưu vào NVS của ESP32. Nút Mở khóa gửi lệnh tới ESP32, kích relay trong 3 giây khi firmware đã bật relay. ACK xác nhận lệnh kích, chưa xác nhận chốt khóa thực sự mở. Dừng bằng Ctrl+C.
 
 ## Kiểm thử
 
-Build bằng `pio run`. Test kiểm tra lệnh thuần C++ có thể chạy bằng g++ từ thư mục gốc
-
 ~~~powershell
-g++ -std=c++17 iot/tests/command_guard_test.cpp -o iot/firmware/.pio/command_guard_test.exe
-if ($LASTEXITCODE -eq 0) { & ./iot/firmware/.pio/command_guard_test.exe }
+cd backend
+mvn.cmd test
+cd ../frontend
+npm.cmd ci
+npm.cmd run build
+cd ../iot/firmware
+pio run -e esp32dev -e demo-low -e demo-high
 ~~~
 
-Trên bàn thử, kiểm tra từng khay, reed, nút tare, mất Wi-Fi, kết nối lại MQTT, ACK và lệnh trùng. Kiểm tra relay không nối tải trước khi thử khóa. Firmware mặc định không kích relay.
+Bản demo dùng USB serial tại máy chạy backend. Không triển khai profile dev hoặc tài khoản mẫu ra Internet. Việc đo cân, kích relay và điện áp cần xác minh trên phần cứng thực tế.

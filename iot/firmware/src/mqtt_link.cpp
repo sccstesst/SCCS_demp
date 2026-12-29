@@ -136,10 +136,10 @@ void mqttWeight(const char* tray, long raw, bool calibrated, float grams) {
     publish(suffix, d);
 }
 
-void mqttHeartbeat(bool closed, bool a, bool b, bool pulse) {
+void mqttHeartbeat(const char* door, bool a, bool b, bool pulse) {
     StaticJsonDocument<256> d;
     d["cabinetId"] = SCCS_CABINET_ID; d["online"] = true;
-    d["door"] = closed ? "CLOSED" : "OPEN";
+    d["door"] = door;
     d["relayPulseActive"] = pulse;
     d["trayACalibrated"] = a; d["trayBCalibrated"] = b;
     auto now = time(nullptr);
