@@ -20,6 +20,8 @@ Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 bool storageReady = false, displayReady = false, calibrated = false;
 bool pulseActive = false, hasReading = false;
 long zeroRaw = 0, rawValue = 0;
+long rawSamples[5]{};
+uint8_t rawSampleCount = 0, rawSampleIndex = 0;
 float countsPerGram = 0, grams = 0;
 unsigned long pulseStarted = 0, lastRead = 0, lastReport = 0, lastHeartbeat = 0, lastSample = 0;
 uint32_t lastSequence = 0;
@@ -65,6 +67,24 @@ void serialAck(const char* id, const char* result) {
 
 bool recentSample() {
     return hasReading && millis() - lastSample < 2000;
+}
+
+long filteredRaw(long sample) {
+    rawSamples[rawSampleIndex] = sample;
+    rawSampleIndex = (rawSampleIndex + 1) % 5;
+    if (rawSampleCount < 5) ++rawSampleCount;
+    long ordered[5];
+    for (uint8_t i = 0; i < rawSampleCount; ++i) ordered[i] = rawSamples[i];
+    for (uint8_t i = 1; i < rawSampleCount; ++i) {
+        long value = ordered[i];
+        int8_t j = static_cast<int8_t>(i) - 1;
+        while (j >= 0 && ordered[j] > value) {
+            ordered[j + 1] = ordered[j];
+            --j;
+        }
+        ordered[j + 1] = value;
+    }
+    return ordered[rawSampleCount / 2];
 }
 
 const char* tare() {
@@ -223,7 +243,7 @@ void loop() {
     DeviceCommand cmd{};
     while (nextCommand(cmd)) processMqtt(cmd);
     if (scale.is_ready() && millis() - lastRead >= 150) {
-        rawValue = scale.read(); lastRead = lastSample = millis();
+        rawValue = filteredRaw(scale.read()); lastRead = lastSample = millis();
         hasReading = true;
         if (calibrated) grams = (rawValue - zeroRaw) / countsPerGram;
     }
