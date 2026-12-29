@@ -10,6 +10,7 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
 #include <mbedtls/md.h>
 
 namespace {
@@ -167,7 +168,32 @@ void pollLan() {
     }
     http.handleClient();
 }
+
+bool provisionLan(const char* line) {
+    if (strncmp(line, "SCCS_WIFI ", 10) != 0) return false;
+    StaticJsonDocument<384> d;
+    if (!started || deserializeJson(d, line + 10)) {
+        Serial.println("SCCS_WIFI_ERROR"); return true;
+    }
+    const char* ssid = d["ssid"] | "";
+    const char* password = d["password"] | "";
+    size_t ssidLen = strlen(ssid), passwordLen = strlen(password);
+    if (!ssidLen || ssidLen > 32 || (passwordLen && (passwordLen < 8 || passwordLen > 63))) {
+        Serial.println("SCCS_WIFI_ERROR"); return true;
+    }
+    wifi_config_t config{};
+    memcpy(config.sta.ssid, ssid, ssidLen);
+    memcpy(config.sta.password, password, passwordLen);
+    esp_wifi_disconnect();
+    esp_err_t result = esp_wifi_set_storage(WIFI_STORAGE_FLASH);
+    if (result == ESP_OK) result = esp_wifi_set_config(WIFI_IF_STA, &config);
+    if (result == ESP_OK) result = esp_wifi_connect();
+    if (result == ESP_OK) connectedAt = 0;
+    Serial.println(result == ESP_OK ? "SCCS_WIFI_SAVED" : "SCCS_WIFI_ERROR");
+    return true;
+}
 #else
 void beginLan() {}
 void pollLan() {}
+bool provisionLan(const char*) { return false; }
 #endif

@@ -207,13 +207,13 @@ void setup() {
 }
 
 void loop() {
-    static char line[128];
+    static char line[256];
     static size_t length = 0;
     static bool overflow = false;
     while (Serial.available()) {
         char c = Serial.read();
         if (c == '\n' || c == '\r') {
-            if (!overflow && length) { line[length] = 0; handleSerial(line); }
+            if (!overflow && length) { line[length] = 0; if (!provisionLan(line)) handleSerial(line); }
             length = 0; overflow = false;
         } else if (length < sizeof(line) - 1) line[length++] = c;
         else overflow = true;
