@@ -27,13 +27,14 @@ GPIO21 là SDA của OLED tùy chọn. OLED còn cần SCL GPIO22, VCC 3V3 và G
 
 ## Nạp firmware
 
-Cài PlatformIO Core. Cắm ESP32 qua USB có truyền dữ liệu, kiểm tra cổng COM. Xác minh relay kích LOW hay HIGH trước khi chọn. Script mặc định giữ relay tắt.
+Cài PlatformIO Core. Bo demo hiện dùng Active HIGH trên GPIO27. Mặc định PlatformIO chọn demo-high và script chọn HIGH. Dùng -RelayPolarity DISABLED để nạp bản tắt relay. Chỉ dùng HIGH với bo đã xác minh mức kích và tương thích logic 3,3V.
 
 ~~~powershell
 & "$env:USERPROFILE/.platformio/penv/Scripts/pio.exe" device list
-# Ví dụ sau khi đã xác minh relay kích LOW
-.\scripts\flash-cabinet.ps1 -Port COM5 -RelayPolarity LOW
-# Nếu relay kích HIGH, dùng -RelayPolarity HIGH
+# Bo demo hiện kích HIGH
+.\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity HIGH
+# Tắt relay khi cần
+.\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity DISABLED
 ~~~
 
 Đóng kết nối serial trong web hoặc dừng demo trước khi nạp. Khi chưa rõ cực kích, bỏ tham số RelayPolarity để nạp bản tắt relay.
