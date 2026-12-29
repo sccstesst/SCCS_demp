@@ -49,23 +49,33 @@ void serialAck(const char* id, const char* result) {
     Serial.print("SCCS_JSON "); serializeJson(doc, Serial); Serial.println();
 }
 
-bool tare() {
-    if (!storageReady || !scale.is_ready()) return false;
-    zeroRaw = scale.read();
-    if (!prefs.putLong("zero", zeroRaw) || !prefs.putBool("zero-ok", true)) return false;
-    calibrated = std::isfinite(countsPerGram) && countsPerGram != 0;
-    grams = 0;
-    return true;
+bool recentSample() {
+    return hasReading && millis() - lastSample < 2000;
 }
 
-bool calibrate(float mass) {
-    if (!storageReady || !scale.is_ready() || !prefs.getBool("zero-ok", false) ||
-        !std::isfinite(mass) || mass < 1 || mass > 5000) return false;
-    float factor = static_cast<float>(scale.read() - zeroRaw) / mass;
-    if (!std::isfinite(factor) || std::fabs(factor) < 0.001f) return false;
-    if (!prefs.putFloat("factor", factor)) return false;
+const char* tare() {
+    // Use the most recent sample already read by the loop.
+    if (!storageReady) return "storage_error";
+    if (!recentSample()) return "scale_unavailable";
+    const long newZero = rawValue;
+    if (!prefs.putLong("zero", newZero) || !prefs.putBool("zero-ok", true)) return "storage_error";
+    zeroRaw = newZero;
+    calibrated = std::isfinite(countsPerGram) && countsPerGram != 0;
+    grams = 0;
+    return "ok";
+}
+
+const char* calibrate(float mass) {
+    if (!storageReady) return "storage_error";
+    if (!recentSample()) return "scale_unavailable";
+    if (!prefs.getBool("zero-ok", false)) return "tare_required";
+    if (!std::isfinite(mass) || mass < 1 || mass > 5000) return "invalid_mass";
+    float factor = static_cast<float>(rawValue - zeroRaw) / mass;
+    if (!std::isfinite(factor) || std::fabs(factor) < 0.001f) return "no_weight_change";
+    if (!prefs.putFloat("factor", factor)) return "storage_error";
     countsPerGram = factor; calibrated = true;
-    return true;
+    grams = (rawValue - zeroRaw) / countsPerGram;
+    return "ok";
 }
 
 bool validId(const char* id) {
@@ -88,11 +98,11 @@ void handleSerial(char* line) {
     if (!strcmp(action, "OPEN") && !arg) {
         result = activeSession[0] ? "busy" : startPulse();
     } else if (!strcmp(action, "TARE") && !arg) {
-        result = tare() ? "ok" : "scale_unavailable";
+        result = tare();
     } else if (!strcmp(action, "CAL") && arg) {
         char* end = nullptr;
         float mass = strtof(arg, &end);
-        result = end && *end == 0 && calibrate(mass) ? "ok" : "calibration_failed";
+        result = end && end != arg && *end == 0 ? calibrate(mass) : "invalid_mass";
     }
     serialAck(id, result);
 }
