@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^COM[0-9]+$')][string]$Port,
-    [ValidateSet('DISABLED','LOW','HIGH')][string]$RelayPolarity = 'HIGH'
+    [ValidateSet('DISABLED','LOW','HIGH')][string]$RelayPolarity = 'LOW'
 )
 $ErrorActionPreference = 'Stop'
 if ($Port -notin [System.IO.Ports.SerialPort]::GetPortNames()) {

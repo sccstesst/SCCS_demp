@@ -27,12 +27,12 @@ GPIO21 là SDA của OLED tùy chọn. OLED còn cần SCL GPIO22, VCC 3V3 và G
 
 ## Nạp firmware
 
-Cài PlatformIO Core. Bo demo hiện dùng Active HIGH trên GPIO27. Mặc định PlatformIO chọn demo-high và script chọn HIGH. Dùng -RelayPolarity DISABLED để nạp bản tắt relay. Chỉ dùng HIGH với bo đã xác minh mức kích và tương thích logic 3,3V.
+Cài PlatformIO Core. Relay module của bộ demo được xác minh kích LOW trên GPIO27. Mặc định PlatformIO chọn demo-low và script chọn LOW. Dùng -RelayPolarity DISABLED để nạp bản tắt relay. Chỉ dùng HIGH với bo đã xác minh mức kích và tương thích logic 3,3V.
 
 ~~~powershell
 & "$env:USERPROFILE/.platformio/penv/Scripts/pio.exe" device list
-# Bo demo hiện kích HIGH
-.\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity HIGH
+# Relay demo kích LOW
+.\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity LOW
 # Tắt relay khi cần
 .\scripts\flash-cabinet.ps1 -Port COM3 -RelayPolarity DISABLED
 ~~~
@@ -72,7 +72,7 @@ Firmware demo dùng Wi-Fi 2,4 GHz và HTTP nội bộ có chữ ký HMAC. Web g�
 
 1. Ngắt nguồn 12V của khóa trước khi nạp. Chạy `./scripts/setup-cabinet-network.ps1` tại thư mục gốc để tạo cặp khóa cục bộ. Giữ kín hai file khóa, không đưa lên Git.
 
-2. Bấm Mô phỏng trên web nếu COM đang được dùng, cắm USB ESP32 và chạy `cd iot/firmware` rồi `pio run -e demo-high -t upload --upload-port COM3`. Đây là lần nạp ban đầu cho tính năng Wi-Fi.
+2. Bấm Mô phỏng trên web nếu COM đang được dùng, cắm USB ESP32 và chạy `cd iot/firmware` rồi `pio run -e demo-low -t upload --upload-port COM3`. Đây là lần nạp ban đầu cho tính năng Wi-Fi.
 
 3. Chạy `./scripts/setup-cabinet-network.ps1 -ShowSetupPassword` tại thư mục gốc để xem mật khẩu điểm truy cập SCCS-Cabinet-Setup. Khi ESP32 chưa kết nối Wi-Fi khoảng 15 giây, dùng điện thoại kết nối điểm truy cập này rồi mở http://192.168.4.1/setup.
 
