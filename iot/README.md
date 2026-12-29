@@ -12,6 +12,7 @@ Ngắt nguồn trước khi đấu. Đối chiếu nhãn trên module thực t�
 | HX711 SCK | ESP32 GPIO18 |
 | HX711 VCC / GND | ESP32 3V3 / GND |
 | Loadcell | E+, E−, A+, A− trên HX711 theo nhãn/datasheet |
+| Nút tare thường hở | Một chân GPIO25, chân kia GND |
 | Relay IN1 | ESP32 GPIO27, kiểm tra mức logic 3,3V tương thích |
 | Relay VCC / GND | LM2596 OUT+ 5V / OUT− |
 | Relay IN2, NC1 | Để trống |
@@ -20,6 +21,8 @@ Ngắt nguồn trước khi đấu. Đối chiếu nhãn trên module thực t�
 | LM2596 OUT+ / OUT− | VIN/5V và GND ESP32 |
 | Relay NO1 | Dây dương khóa LY-03 |
 | Diode 1N4007 | Vạch bạc vào dây dương khóa, đầu còn lại vào dây âm khóa |
+
+Nút tare dùng INPUT_PULLUP nội bộ và chống dội 40 ms. Nhấn nối GPIO25 xuống GND, thả nút thì mạch hở. Bấm khi khay trống để lưu mốc zero. Nút này không thay thế hiệu chuẩn counts-per-gram.
 
 GPIO21 là SDA của OLED tùy chọn. OLED còn cần SCL GPIO22, VCC 3V3 và GND. Mặc định OLED tắt. Có thể đặt SCCS_OLED_ENABLED thành 1 trong file cấu hình local nếu có đủ dây. GPIO21 không phải dây tín hiệu thứ ba của HX711.
 

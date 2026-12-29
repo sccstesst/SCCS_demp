@@ -27,6 +27,9 @@ unsigned long pulseStarted = 0, lastRead = 0, lastReport = 0, lastHeartbeat = 0,
 uint32_t lastSequence = 0;
 char activeSession[64]{};
 constexpr unsigned long pulseMs = 3000;
+constexpr unsigned long tareDebounceMs = 40;
+int tareButtonLastReading = HIGH, tareButtonStableReading = HIGH;
+unsigned long tareButtonChangedAt = 0;
 
 #if SCCS_RELAY_ENABLED
 esp_timer_handle_t relayTimer = nullptr;
@@ -165,6 +168,24 @@ void report() {
     }
 }
 
+void pollTareButton() {
+    const int reading = digitalRead(pins::tareButton);
+    const unsigned long now = millis();
+    if (reading != tareButtonLastReading) {
+        tareButtonLastReading = reading;
+        tareButtonChangedAt = now;
+    }
+    if (now - tareButtonChangedAt >= tareDebounceMs &&
+        reading != tareButtonStableReading) {
+        tareButtonStableReading = reading;
+        if (tareButtonStableReading == LOW) {
+            const char* result = tare();
+            Serial.print("SCCS_TARE_BUTTON ");
+            Serial.println(result);
+        }
+    }
+}
+
 void processMqtt(const DeviceCommand& cmd) {
     const char* error = validateCommand(cmd, SCCS_CABINET_ID, time(nullptr), lastSequence);
     if (error) { mqttAck(cmd, error); return; }
@@ -201,6 +222,9 @@ const char* executeCabinetCommand(const char* action, float mass) {
 
 void setup() {
     Serial.begin(115200);
+    pinMode(pins::tareButton, INPUT_PULLUP);
+    tareButtonLastReading = tareButtonStableReading = digitalRead(pins::tareButton);
+    tareButtonChangedAt = millis();
 #if SCCS_RELAY_ENABLED
     digitalWrite(pins::relay, SCCS_RELAY_ACTIVE_LEVEL == HIGH ? LOW : HIGH);
     pinMode(pins::relay, OUTPUT);
@@ -247,6 +271,7 @@ void loop() {
         hasReading = true;
         if (calibrated) grams = (rawValue - zeroRaw) / countsPerGram;
     }
+    pollTareButton();
     if (millis() - lastSample > 2000) hasReading = false;
     if (millis() - lastReport >= 750) {
         lastReport = millis(); report();
