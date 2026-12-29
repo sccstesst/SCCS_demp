@@ -1,0 +1,4 @@
+ALTER TABLE accounts
+    ADD COLUMN student_code VARCHAR(32) NULL UNIQUE,
+    ADD COLUMN full_name VARCHAR(120) NULL,
+    ADD COLUMN phone VARCHAR(20) NULL;
