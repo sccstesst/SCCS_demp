@@ -21,6 +21,8 @@ public class Account {
     private String fullName;
     @Column(length = 20)
     private String phone;
+    @Column(name = "auto_payment_enabled", nullable = false)
+    private boolean autoPaymentEnabled;
 
     protected Account() {}
     public Account(String email, String passwordHash, Role role, boolean enabled) {
@@ -44,6 +46,7 @@ public class Account {
     public String getStudentCode() { return studentCode; }
     public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
+    public boolean isAutoPaymentEnabled() { return autoPaymentEnabled; }
 
     public void updateProfile(String studentCode, String fullName, String phone) {
         this.studentCode = studentCode;
@@ -52,4 +55,6 @@ public class Account {
     }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public void setRole(Role role) { this.role = role; }
+    public void setAutoPaymentEnabled(boolean autoPaymentEnabled) { this.autoPaymentEnabled = autoPaymentEnabled; }
 }

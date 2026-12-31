@@ -11,3 +11,6 @@ spring:
 sccs:
   jwt:
     secret: dev-only-sccs-secret-change-before-deployment-1234567890
+  otp:
+    mail-enabled: ${SCCS_OTP_MAIL_ENABLED:false}
+  frontend-origin: ${SCCS_FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173}

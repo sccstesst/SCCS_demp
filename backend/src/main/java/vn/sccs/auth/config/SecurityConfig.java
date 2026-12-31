@@ -3,6 +3,7 @@ package vn.sccs.auth.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -14,6 +15,7 @@ import org.springframework.web.cors.*;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
@@ -25,6 +27,9 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+                .requestMatchers("/api/otp/**").hasRole("STUDENT")
+                .requestMatchers("/api/students/me/auto-payment").hasRole("STUDENT")
+                .requestMatchers("/api/operations/**").hasAnyRole("OPERATOR", "ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
@@ -32,7 +37,10 @@ public class SecurityConfig {
     }
     @Bean CorsConfigurationSource corsConfigurationSource(@Value("${sccs.frontend-origin}") String origin) {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of(origin));
+        c.setAllowedOrigins(java.util.Arrays.stream(origin.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .toList());
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         var source = new UrlBasedCorsConfigurationSource();

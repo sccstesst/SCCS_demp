@@ -11,3 +11,5 @@ spring:
 sccs:
   jwt:
     secret: test-only-sccs-secret-change-before-deployment-1234567890
+  otp:
+    mail-enabled: false

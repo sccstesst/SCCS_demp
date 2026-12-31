@@ -9,7 +9,8 @@ public record StudentProfileResponse(
     String email,
     String phone,
     String role,
-    boolean enabled
+    boolean enabled,
+    boolean autoPaymentEnabled
 ) {
     public static StudentProfileResponse from(Account account) {
         return new StudentProfileResponse(
@@ -19,7 +20,8 @@ public record StudentProfileResponse(
             account.getEmail(),
             account.getPhone(),
             account.getRole().name(),
-            account.isEnabled()
+            account.isEnabled(),
+            account.isAutoPaymentEnabled()
         );
     }
 }

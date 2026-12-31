@@ -7,9 +7,26 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  mail:
+    host: ${SCCS_MAIL_HOST:localhost}
+    port: ${SCCS_MAIL_PORT:587}
+    username: ${SCCS_MAIL_USERNAME:}
+    password: ${SCCS_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SCCS_MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${SCCS_MAIL_SMTP_STARTTLS:true}
 sccs:
   jwt:
     secret: ${SCCS_JWT_SECRET:}
     issuer: sccs
     ttl-seconds: 900
+  otp:
+    ttl-seconds: ${SCCS_OTP_TTL_SECONDS:300}
+    max-attempts: ${SCCS_OTP_MAX_ATTEMPTS:5}
+    code-length: 6
+    mail-enabled: ${SCCS_OTP_MAIL_ENABLED:true}
+    from: ${SCCS_MAIL_FROM:no-reply@sccs.local}
   frontend-origin: ${SCCS_FRONTEND_ORIGIN:http://localhost:5173}

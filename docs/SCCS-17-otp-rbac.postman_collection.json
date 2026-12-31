@@ -1,0 +1,246 @@
+{
+  "info": {
+    "name": "SCCS-17 OTP, Auto Payment & RBAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "challengeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login (Student)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.accessToken) pm.collectionVariables.set('token', data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student@sccs.test\",\n  \"password\": \"SccsDemo123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login (Operator)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.accessToken) pm.collectionVariables.set('token', data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"operator@sccs.test\",\n  \"password\": \"SccsDemo123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login (Admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.accessToken) pm.collectionVariables.set('token', data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@sccs.test\",\n  \"password\": \"SccsDemo123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "OTP - Request (Manual Payment)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.challengeId) pm.collectionVariables.set('challengeId', data.challengeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/otp/request",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"purpose\": \"MANUAL_PAYMENT\",\n  \"targetRef\": \"ORD-1001\"\n}"
+        }
+      }
+    },
+    {
+      "name": "OTP - Verify (Manual Payment)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/otp/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"purpose\": \"MANUAL_PAYMENT\",\n  \"otpCode\": \"123456\"\n}"
+        }
+      }
+    },
+    {
+      "name": "OTP - Request (Auto Payment Toggle)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.challengeId) pm.collectionVariables.set('challengeId', data.challengeId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/otp/request",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"purpose\": \"AUTO_PAYMENT_TOGGLE\",\n  \"targetRef\": \"ENABLE\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Student - Get Auto Payment Status",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/students/me/auto-payment"
+      }
+    },
+    {
+      "name": "Student - Toggle Auto Payment (With OTP)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/students/me/auto-payment",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"enabled\": true,\n  \"challengeId\": \"{{challengeId}}\",\n  \"otpCode\": \"123456\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Operations - Permissions (Operator/Admin)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/operations/permissions"
+      }
+    },
+    {
+      "name": "Operations - Handle Exception (Operator/Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/operations/exceptions/handle",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"referenceId\": \"EX-101\",\n  \"reason\": \"Resolved loadcell weight mismatch\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Operations - Adjust Inventory (Operator/Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/operations/inventory/adjust",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"referenceId\": \"SKU-PEPSI\",\n  \"reason\": \"Restocked 10 cans\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Admin - List Accounts",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/accounts"
+      }
+    },
+    {
+      "name": "Admin - Update Account Role",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/admin/accounts/1/role",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"OPERATOR\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Admin - List Audit Logs",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/admin/audit-logs"
+      }
+    }
+  ]
+}
