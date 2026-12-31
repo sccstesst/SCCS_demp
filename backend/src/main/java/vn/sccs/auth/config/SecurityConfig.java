@@ -3,6 +3,7 @@ package vn.sccs.auth.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -14,6 +15,7 @@ import org.springframework.web.cors.*;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
@@ -25,6 +27,12 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/sessions").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.GET, "/api/sessions/me").hasRole("STUDENT")
+                .requestMatchers("/api/sessions/sweep-timeouts").hasAnyRole("OPERATOR", "ADMIN")
+                .requestMatchers("/api/sessions/cabinets/**").hasAnyRole("OPERATOR", "ADMIN")
+                .requestMatchers("/api/sessions/*/iot-events", "/api/sessions/*/recover", "/api/sessions/*/complete")
+                    .hasAnyRole("OPERATOR", "ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))

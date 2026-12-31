@@ -1,0 +1,180 @@
+{
+  "info": {
+    "name": "SCCS-28 Cabinet Session Lifecycle",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Login (Student)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.accessToken) pm.collectionVariables.set('token', data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student@sccs.test\",\n  \"password\": \"SccsDemo123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Login (Operator)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.accessToken) pm.collectionVariables.set('token', data.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"operator@sccs.test\",\n  \"password\": \"SccsDemo123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Start Cabinet Session (Student)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.sessionId) pm.collectionVariables.set('sessionId', data.sessionId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/sessions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cabinetId\": \"CAB-01\",\n  \"accessGrantRef\": \"GRANT-001\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. IoT Event - OPEN_ACK (Operator)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}/iot-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventType\": \"OPEN_ACK\",\n  \"reason\": \"Door unlocked by ESP32\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. IoT Event - DOOR_CLOSED (Operator)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}/iot-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventType\": \"DOOR_CLOSED\",\n  \"reason\": \"Door closed confirmed\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. Complete Session - EP05 (Operator)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"note\": \"Checkout reconciled and paid\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Get Session Details",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}"
+      }
+    },
+    {
+      "name": "8. Get Session State Logs",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}/logs"
+      }
+    },
+    {
+      "name": "9. Get Active Session by Cabinet (Operator)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/sessions/cabinets/CAB-01/active"
+      }
+    },
+    {
+      "name": "10. Sweep Timeouts (Operator)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/sessions/sweep-timeouts"
+      }
+    },
+    {
+      "name": "11. Recover Session (Operator)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/sessions/{{sessionId}}/recover",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"RESOLVE_CANCEL\",\n  \"note\": \"Verified door locked\"\n}"
+        }
+      }
+    }
+  ]
+}

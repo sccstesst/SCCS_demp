@@ -12,4 +12,7 @@ sccs:
     secret: ${SCCS_JWT_SECRET:}
     issuer: sccs
     ttl-seconds: 900
+  session:
+    open-ack-timeout-seconds: ${SCCS_SESSION_OPEN_ACK_TIMEOUT_SECONDS:15}
+    door-open-timeout-seconds: ${SCCS_SESSION_DOOR_OPEN_TIMEOUT_SECONDS:180}
   frontend-origin: ${SCCS_FRONTEND_ORIGIN:http://localhost:5173}
