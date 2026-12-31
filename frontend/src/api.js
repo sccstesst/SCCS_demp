@@ -33,5 +33,35 @@ export const api = {
   listStudents: (token) =>
     request('/api/admin/students', { method: 'GET' }, token),
   createStudent: (payload, token) =>
-    request('/api/admin/students', { method: 'POST', body: JSON.stringify(payload) }, token)
+    request('/api/admin/students', { method: 'POST', body: JSON.stringify(payload) }, token),
+
+  // SCCS-17: OTP & Auto Payment
+  requestOtp: (payload, token) =>
+    request('/api/otp/request', { method: 'POST', body: JSON.stringify(payload) }, token),
+  verifyOtp: (payload, token) =>
+    request('/api/otp/verify', { method: 'POST', body: JSON.stringify(payload) }, token),
+  getAutoPayment: (token) =>
+    request('/api/students/me/auto-payment', { method: 'GET' }, token),
+  updateAutoPayment: (payload, token) =>
+    request('/api/students/me/auto-payment', { method: 'PUT', body: JSON.stringify(payload) }, token),
+
+  // SCCS-17: Operations (OPERATOR / ADMIN)
+  getOperationsPermissions: (token) =>
+    request('/api/operations/permissions', { method: 'GET' }, token),
+  handleException: (payload, token) =>
+    request('/api/operations/exceptions/handle', { method: 'POST', body: JSON.stringify(payload) }, token),
+  adjustInventory: (payload, token) =>
+    request('/api/operations/inventory/adjust', { method: 'POST', body: JSON.stringify(payload) }, token),
+
+  // SCCS-17: Admin RBAC & Audit Logs
+  listAccounts: (token) =>
+    request('/api/admin/accounts', { method: 'GET' }, token),
+  updateAccountRole: (id, role, token) =>
+    request(`/api/admin/accounts/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }, token),
+  updateAccountStatus: (id, enabled, token) =>
+    request(`/api/admin/accounts/${id}/status`, { method: 'PATCH', body: JSON.stringify({ enabled }) }, token),
+  listAuditLogs: (action, token) => {
+    const query = action ? `?action=${encodeURIComponent(action)}` : '';
+    return request(`/api/admin/audit-logs${query}`, { method: 'GET' }, token);
+  }
 };

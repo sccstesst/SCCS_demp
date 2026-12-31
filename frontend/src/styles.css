@@ -72,11 +72,50 @@ label {
   font-weight: 500;
 }
 
-input {
+input, select {
   padding: 9px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 14px;
+  background: #ffffff;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.on {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge.off {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.meta-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
 }
 
 .alert {
