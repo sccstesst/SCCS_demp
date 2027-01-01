@@ -38,8 +38,14 @@ Endpoints chính:
 - `GET /sessions/{session_id}/events`
 - `POST /sessions/{session_id}/end`
 
-## Chạy live YOLO26 + ByteTrack với `best.pt` từ ST-12
+## Chạy live Webcam với YOLO + ByteTrack (`--show`)
 
-```powershell
-python -m sccs_ai.yolo_runner --model path/to/best.pt --source 0 --config config/zones.example.json --session-id SESS-001 --backend-url http://127.0.0.1:8080/api/ai/events
-```
+- **Khi chưa có `best.pt` từ ST-12 (demo nhanh bằng webcam laptop — nhận diện chai nước/ly/điện thoại):**
+  ```powershell
+  python -m sccs_ai.yolo_runner --model yolo11n.pt --source 0 --show --demo-coco --session-id DEMO-CAM-01
+  ```
+- **Khi đã có `best.pt` từ ST-12:**
+  ```powershell
+  python -m sccs_ai.yolo_runner --model path/to/best.pt --source 0 --show --config config/zones.example.json --session-id SESS-001 --backend-url http://127.0.0.1:8080/api/ai/events
+  ```
+  Nhấn phím `Q` hoặc `ESC` trên cửa sổ webcam để thoát.
