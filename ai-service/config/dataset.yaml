@@ -1,0 +1,12 @@
+# SCCS Dataset Configuration (ST-12 / SCCS-31)
+# Khop thu tu class_id voi ai-service/config/zones.example.json
+
+path: ./dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: PEPSI
+  1: COCA
+  2: SKU3
