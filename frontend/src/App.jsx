@@ -1,3 +1,4 @@
+import AccountWorkspace from './AccountWorkspace.jsx';
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
@@ -39,6 +40,7 @@ export default function App() {
     try {
       const me = await api.getMyProfile(activeToken);
       setProfile(me);
+      localStorage.setItem('sccs_role', me.role);
       setProfileForm({
         studentCode: me.studentCode || '',
         fullName: me.fullName || '',
@@ -50,6 +52,7 @@ export default function App() {
       }
     } catch (err) {
       localStorage.removeItem('sccs_token');
+      localStorage.removeItem('sccs_role');
       setToken('');
       setProfile(null);
       notify('error', `Phiên đăng nhập không hợp lệ: ${err.message}`);
@@ -69,6 +72,7 @@ export default function App() {
     try {
       const res = await api.login(loginForm);
       localStorage.setItem('sccs_token', res.accessToken);
+      localStorage.setItem('sccs_role', res.role);
       setToken(res.accessToken);
       notify('success', `Đăng nhập thành công (${res.role})`);
     } catch (err) {
@@ -148,268 +152,18 @@ export default function App() {
       // ignore logout errors when clearing local session
     }
     localStorage.removeItem('sccs_token');
+    localStorage.removeItem('sccs_role');
     setToken('');
     setProfile(null);
     setStudents([]);
     notify('success', 'Đã đăng xuất.');
   };
 
-  return (
-    <div className="container">
-      <div className="header">
-        <div>
-          <h1 style={{ margin: 0 }}>SCCS – Identity & Profile</h1>
-          <small>ST-01 (SCCS-15) & ST-02 (SCCS-16)</small>
-        </div>
-        {profile && (
-          <button className="danger" onClick={handleLogout}>
-            Đăng xuất
-          </button>
-        )}
-      </div>
-
-      {message.text && <div className={`alert ${message.type}`}>{message.text}</div>}
-
-      {!profile ? (
-        <div className="card">
-          <div className="tabs">
-            <button
-              type="button"
-              className={tab === 'login' ? '' : 'secondary'}
-              onClick={() => setTab('login')}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              className={tab === 'register' ? '' : 'secondary'}
-              onClick={() => setTab('register')}
-            >
-              Đăng ký sinh viên
-            </button>
-          </div>
-
-          {tab === 'login' ? (
-            <form onSubmit={handleLogin}>
-              <label>
-                Email
-                <input
-                  type="email"
-                  required
-                  value={loginForm.email}
-                  onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                />
-              </label>
-              <label>
-                Mật khẩu
-                <input
-                  type="password"
-                  required
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                />
-              </label>
-              <button disabled={loading}>Đăng nhập</button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister}>
-              <label>
-                MSSV
-                <input
-                  required
-                  value={regForm.studentCode}
-                  onChange={(e) => setRegForm({ ...regForm, studentCode: e.target.value })}
-                />
-              </label>
-              <label>
-                Họ tên
-                <input
-                  required
-                  value={regForm.fullName}
-                  onChange={(e) => setRegForm({ ...regForm, fullName: e.target.value })}
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  type="email"
-                  required
-                  value={regForm.email}
-                  onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                />
-              </label>
-              <label>
-                Số điện thoại
-                <input
-                  required
-                  value={regForm.phone}
-                  onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                />
-              </label>
-              <label>
-                Mật khẩu (tối thiểu 6 ký tự)
-                <input
-                  type="password"
-                  minLength={6}
-                  required
-                  value={regForm.password}
-                  onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                />
-              </label>
-              <button disabled={loading}>Tạo tài khoản</button>
-            </form>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="card">
-            <h2>Hồ sơ cá nhân ({profile.role})</h2>
-            <p>
-              <strong>Email:</strong> {profile.email}
-            </p>
-            <form onSubmit={handleUpdateProfile}>
-              <label>
-                MSSV
-                <input
-                  required
-                  value={profileForm.studentCode}
-                  onChange={(e) =>
-                    setProfileForm({ ...profileForm, studentCode: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Họ tên
-                <input
-                  required
-                  value={profileForm.fullName}
-                  onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
-                />
-              </label>
-              <label>
-                Số điện thoại
-                <input
-                  required
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                />
-              </label>
-              <button disabled={loading}>Lưu hồ sơ</button>
-            </form>
-          </div>
-
-          <div className="card">
-            <h2>Đổi mật khẩu</h2>
-            <form onSubmit={handleChangePassword}>
-              <label>
-                Mật khẩu hiện tại
-                <input
-                  type="password"
-                  required
-                  value={pwdForm.currentPassword}
-                  onChange={(e) =>
-                    setPwdForm({ ...pwdForm, currentPassword: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Mật khẩu mới (tối thiểu 6 ký tự)
-                <input
-                  type="password"
-                  minLength={6}
-                  required
-                  value={pwdForm.newPassword}
-                  onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
-                />
-              </label>
-              <button disabled={loading}>Cập nhật mật khẩu</button>
-            </form>
-          </div>
-
-          {profile.role === 'ADMIN' && (
-            <div className="card">
-              <h2>Quản lý sinh viên (Admin)</h2>
-              <form onSubmit={handleAdminCreate} style={{ marginBottom: 16 }}>
-                <label>
-                  MSSV
-                  <input
-                    required
-                    value={adminCreateForm.studentCode}
-                    onChange={(e) =>
-                      setAdminCreateForm({ ...adminCreateForm, studentCode: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Họ tên
-                  <input
-                    required
-                    value={adminCreateForm.fullName}
-                    onChange={(e) =>
-                      setAdminCreateForm({ ...adminCreateForm, fullName: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Email
-                  <input
-                    type="email"
-                    required
-                    value={adminCreateForm.email}
-                    onChange={(e) =>
-                      setAdminCreateForm({ ...adminCreateForm, email: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Số điện thoại
-                  <input
-                    required
-                    value={adminCreateForm.phone}
-                    onChange={(e) =>
-                      setAdminCreateForm({ ...adminCreateForm, phone: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Mật khẩu
-                  <input
-                    type="password"
-                    minLength={6}
-                    required
-                    value={adminCreateForm.password}
-                    onChange={(e) =>
-                      setAdminCreateForm({ ...adminCreateForm, password: e.target.value })
-                    }
-                  />
-                </label>
-                <button disabled={loading}>Tạo tài khoản sinh viên</button>
-              </form>
-
-              <table>
-                <thead>
-                  <tr>
-                    <th>MSSV</th>
-                    <th>Họ tên</th>
-                    <th>Email</th>
-                    <th>SĐT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((s) => (
-                    <tr key={s.id}>
-                      <td>{s.studentCode || '-'}</td>
-                      <td>{s.fullName || '-'}</td>
-                      <td>{s.email}</td>
-                      <td>{s.phone || '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
+  return <AccountWorkspace {...{
+    profile, tab, setTab, loading, message, students,
+    loginForm, setLoginForm, regForm, setRegForm, profileForm, setProfileForm,
+    pwdForm, setPwdForm, adminCreateForm, setAdminCreateForm,
+    handleLogin, handleRegister, handleUpdateProfile, handleChangePassword,
+    handleAdminCreate, handleLogout
+  }} />;
 }

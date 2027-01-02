@@ -1,0 +1,52 @@
+:root { font-family: Inter, system-ui, sans-serif; color: #172d3c; background: #f1f5f7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+a { color: #126653; }
+.mqtt-header { min-height: 68px; background: #103a35; color: white; display: flex; align-items: center; justify-content: space-between; padding: 12px max(24px, calc((100vw - 1120px) / 2)); gap: 16px; }
+.mqtt-brand { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 750; color: white; text-decoration: none; white-space: nowrap; }
+.mqtt-brand b { width: 32px; height: 32px; display: grid; place-items: center; background: #c3f2d8; color: #103a35; border-radius: 9px; }
+.mqtt-brand span { font-size: 13px; color: #b3d9cb; font-weight: 500; }
+.mqtt-actions { display: flex; align-items: center; gap: 10px; }
+.mqtt-header a, .mqtt-header button { color: white; }
+.mqtt-header button, .mqtt-toolbar button, .mqtt-toolbar select { border: 1px solid #c3d4d5; border-radius: 8px; padding: 8px 13px; background: white; color: #183c38; }
+.mqtt-header button { background: transparent; border-color: #72a69a; }
+.mqtt-main { max-width: 1120px; margin: 0 auto; padding: 34px 24px 60px; }
+.mqtt-heading { margin-bottom: 24px; }
+.mqtt-kicker, .mqtt-label { font-size: 12px; font-weight: 750; letter-spacing: .09em; color: #426c64; text-transform: uppercase; }
+.mqtt-heading h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.045em; margin: 5px 0; }
+.mqtt-heading p, .mqtt-panel p { color: #516572; margin: 6px 0; }
+.mqtt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0; }
+.mqtt-toolbar small, .mqtt-panel small { color: #60747c; }
+.mqtt-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.mqtt-metric, .mqtt-panel, .mqtt-login { background: white; border: 1px solid #d8e3e6; border-radius: 15px; box-shadow: 0 3px 12px #12332f09; }
+.mqtt-metric { padding: 19px; min-height: 132px; display: flex; flex-direction: column; gap: 7px; }
+.mqtt-value { font-size: 24px; letter-spacing: -.03em; }
+.mqtt-value.good { color: #08764f; }
+.mqtt-value.warn { color: #a24c18; }
+.mqtt-value.neutral { color: #263e4c; }
+.mqtt-metric small { color: #60747c; }
+.mqtt-panel { margin-top: 18px; padding: 22px; }
+.mqtt-panel h2, .mqtt-login h2 { font-size: 21px; margin: 0 0 12px; }
+.mqtt-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 16px 0 20px; }
+.mqtt-details div { border-left: 3px solid #b9d9ce; padding-left: 11px; }
+.mqtt-details dt { font-size: 13px; color: #60747c; }
+.mqtt-details dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.mqtt-link { font-weight: 650; }
+.mqtt-events { display: grid; }
+.mqtt-events div { display: grid; grid-template-columns: minmax(125px, 170px) 90px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid #e1e8eb; align-items: baseline; overflow-wrap: anywhere; }
+.mqtt-events time, .mqtt-events b { color: #426c64; font-size: 13px; }
+.mqtt-login { max-width: 420px; padding: 24px; display: grid; gap: 14px; }
+.mqtt-login label { display: grid; gap: 6px; font-weight: 600; }
+.mqtt-login input { border: 1px solid #c3d4d5; border-radius: 8px; padding: 10px; }
+.mqtt-login button { border: 0; border-radius: 8px; padding: 11px; background: #176b55; color: white; font-weight: 700; }
+.mqtt-error { border: 1px solid #e6aaa2; background: #fff1ef; color: #8a2820; padding: 12px 16px; border-radius: 9px; margin-bottom: 12px; }
+@media (max-width: 620px) {
+  .mqtt-brand span { display: none; }
+  .mqtt-main { padding: 24px 14px 40px; }
+  .mqtt-header { padding: 10px 14px; }
+  .mqtt-events div { grid-template-columns: 1fr 1fr; }
+  .mqtt-events span { grid-column: 1 / -1; }
+}

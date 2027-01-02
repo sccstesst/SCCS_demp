@@ -1,4 +1,5 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080';
+// Same-origin requests work behind the Docker Nginx proxy and Vite's local /api proxy.
+const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 async function request(path, options = {}, token) {
   const headers = {
@@ -9,9 +10,13 @@ async function request(path, options = {}, token) {
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (res.status === 204) return null;
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  if (text) {
+    try { data = JSON.parse(text); }
+    catch { data = { message: text.slice(0, 240) }; }
+  }
   if (!res.ok) {
-    const message = data?.message || data?.error || `HTTP ${res.status}`;
+    const message = data?.message || data?.detail || data?.error || `HTTP ${res.status}`;
     throw new Error(message);
   }
   return data;
@@ -24,6 +29,8 @@ export const api = {
     request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   logout: (token) =>
     request('/api/auth/logout', { method: 'POST' }, token),
+  getCurrentUser: (token) =>
+    request('/api/auth/me', { method: 'GET' }, token),
   getMyProfile: (token) =>
     request('/api/students/me', { method: 'GET' }, token),
   updateMyProfile: (payload, token) =>
@@ -32,6 +39,37 @@ export const api = {
     request('/api/students/me/password', { method: 'PUT', body: JSON.stringify(payload) }, token),
   listStudents: (token) =>
     request('/api/admin/students', { method: 'GET' }, token),
+  mqttMonitor: (token) =>
+    request('/api/admin/mqtt-monitor', { method: 'GET' }, token),
   createStudent: (payload, token) =>
-    request('/api/admin/students', { method: 'POST', body: JSON.stringify(payload) }, token)
+    request('/api/admin/students', { method: 'POST', body: JSON.stringify(payload) }, token),
+  resolveCabinetQr: (qrToken) =>
+    request(`/api/cabinets/qr/${encodeURIComponent(qrToken)}`),
+  currentCabinetSession: (cabinetId, token) =>
+    request(`/api/cabinets/${cabinetId}/access-session/current`, { method: 'GET' }, token),
+  reserveCabinet: (cabinetId, token) =>
+    request(`/api/cabinets/${cabinetId}/access-session`, { method: 'POST' }, token),
+  openCabinet: (cabinetId, sessionId, token) =>
+    request(`/api/cabinets/${cabinetId}/access-session/${encodeURIComponent(sessionId)}/open`, { method: 'POST' }, token),
+  endCabinetSession: (cabinetId, sessionId, token) =>
+    request(`/api/cabinets/${cabinetId}/access-session/${encodeURIComponent(sessionId)}/end`, {
+      method: 'POST', body: JSON.stringify({ doorClosed: true })
+    }, token),
+  locations: (token) => request('/api/admin/locations', { method: 'GET' }, token),
+  createLocation: (payload, token) =>
+    request('/api/admin/locations', { method: 'POST', body: JSON.stringify(payload) }, token),
+  updateLocation: (locationId, payload, token) =>
+    request(`/api/admin/locations/${locationId}`, { method: 'PUT', body: JSON.stringify(payload) }, token),
+  cabinets: (token) => request('/api/admin/cabinets', { method: 'GET' }, token),
+  createCabinet: (payload, token) =>
+    request('/api/admin/cabinets', { method: 'POST', body: JSON.stringify(payload) }, token),
+  updateCabinet: (cabinetId, payload, token) =>
+    request(`/api/admin/cabinets/${cabinetId}`, { method: 'PUT', body: JSON.stringify(payload) }, token),
+  cabinetQrSvg: async (cabinetId, token) => {
+    const res = await fetch(`${API_BASE}/api/admin/cabinets/${cabinetId}/qr.svg`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error(`Không tải được QR (HTTP ${res.status})`);
+    return res.blob();
+  }
 };
