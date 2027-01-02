@@ -5,14 +5,25 @@ import './style.css'
 const base = '/api/admin/cabinet-demo'
 const mqttBase = '/api/admin/cabinet-mqtt'
 const ackLabels = {
+  ok: 'ESP32 xác nhận đã thực hiện',
   pulse_started: 'ESP32 xác nhận đã bắt đầu xung mở',
   relay_off: 'ESP32 xác nhận relay đã tắt',
-  busy: 'ESP32 báo phiên trước chưa kết thúc',
+  busy: 'ESP32 báo đang có phiên mở hoặc xung relay',
   relay_disabled: 'ESP32 báo relay chưa bật',
-  wrong_session: 'ESP32 báo phiên không khớp'
+  wrong_session: 'ESP32 báo phiên không khớp',
+  scale_unavailable: 'ESP32 chưa đọc được cảm biến cân HX711',
+  tare_required: 'Cần Tare về 0 trước khi hiệu chuẩn',
+  invalid_mass: 'Khối lượng chuẩn không hợp lệ (1–5000 g)',
+  no_weight_change: 'Chưa thấy thay đổi khối lượng để hiệu chuẩn',
+  storage_error: 'ESP32 lỗi lưu cấu hình bộ nhớ (NVS)',
+  clock_unsynced: 'ESP32 chưa đồng bộ thời gian NTP',
+  invalid_time: 'Lệnh hết hạn hoặc lệch thời gian',
+  replay: 'Mã thứ tự lệnh bị trùng (replay)'
 }
 function commandError(error) {
   const detail = error.message || ''
+  const rejected = detail.match(/ESP32 từ chối lệnh:\s*([a-z_]+)/i)?.[1]
+  if (rejected && ackLabels[rejected]) return `${ackLabels[rejected]} (${rejected}).`
   if (/\bbusy\b/i.test(detail)) return 'ESP32 báo đang bận. ' + detail
   if (/\bwrong_session\b/i.test(detail)) return 'Phiên lệnh không khớp. ' + detail
   if (error.status === 503 && (!detail || detail === 'Service Unavailable' || detail === 'Yêu cầu thất bại (503)')) {
@@ -83,7 +94,9 @@ export default function CabinetDemo() {
     setBusy(true); setError('')
     try {
       const target = mqttMode && path === '/command' ? mqttBase + '/command' : base + path
-      const payload = mqttMode && path === '/command' ? { action: body.action } : body
+      const payload = mqttMode && path === '/command'
+        ? { action: body.action, ...(body.grams !== undefined ? { grams: body.grams } : {}) }
+        : body
       const s = await request(target, payload)
       if (['/simulator', '/connect', '/network'].includes(path)) setMqttMode(false)
       setState(s); log(label + ' · ' + s.message)
@@ -154,10 +167,10 @@ export default function CabinetDemo() {
           {sim && <div className="simControl"><label>Tải mô phỏng · {load} g<input type="range" min="0" max="5000" step="10" value={load}
             onChange={e => setLoad(Number(e.target.value))} onPointerUp={() => act('/weight', { grams: load }, 'Cập nhật tải')} onKeyUp={() => act('/weight', { grams: load }, 'Cập nhật tải')} /></label>
             <button className="ghost" disabled={busy} onClick={() => act('/weight', { grams: load }, 'Cập nhật tải')}>Áp dụng tải</button></div>}
-          <div className="controls"><button className="ghost" disabled={busy || mqttMode || !state?.scaleOnline} onClick={() => act('/command', { action: 'TARE' }, 'Tare')}>Tare về 0</button>
-            <input className="mass" type="number" min="1" max="5000" value={mass} onChange={e => setMass(Number(e.target.value))} aria-label="Khối lượng chuẩn gram" />
-            <button className="ghost" disabled={busy || mqttMode || !state?.scaleOnline} onClick={() => act('/command', { action: 'CAL', grams: mass }, 'Hiệu chuẩn')}>Hiệu chuẩn (g)</button></div>
-          <p className="hint">{mqttMode ? 'MQTT hiện truyền số cân và trạng thái; Tare/hiệu chuẩn qua MQTT chưa được firmware hỗ trợ.' : 'Tare khi khay trống, đặt vật chuẩn rồi nhập khối lượng để hiệu chuẩn.'}</p>
+          <div className="controls"><button className="ghost" disabled={busy || !state?.scaleOnline} onClick={() => act('/command', { action: 'TARE' }, 'Tare')}>Tare về 0</button>
+            <input className="mass" type="number" min="1" max="5000" value={mass} onChange={e => setMass(e.target.value === '' ? '' : Number(e.target.value))} aria-label="Khối lượng chuẩn gram" />
+            <button className="ghost" disabled={busy || !state?.scaleOnline} onClick={() => act('/command', { action: 'CAL', grams: mass === '' ? null : Number(mass) }, 'Hiệu chuẩn')}>Hiệu chuẩn (g)</button></div>
+          <p className="hint">{mqttMode ? 'Tare khi khay trống, đặt vật chuẩn rồi nhập khối lượng để hiệu chuẩn qua MQTT (từ chối nếu đang mở phiên).' : 'Tare khi khay trống, đặt vật chuẩn rồi nhập khối lượng để hiệu chuẩn.'}</p>
         </section>
         <section className="card lock"><div className="eyebrow">02 · RELAY</div><h2>Điều khiển khóa</h2>
           <div className="lockIcon"><svg viewBox="0 0 48 48" fill="none"><rect x="11" y="21" width="26" height="20" rx="5" stroke="currentColor" strokeWidth="3"/><path d="M16 21v-7a8 8 0 0 1 16 0v7" stroke="currentColor" strokeWidth="3"/><circle cx="24" cy="30" r="2.5" fill="currentColor"/></svg></div>

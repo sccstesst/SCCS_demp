@@ -13,11 +13,16 @@ async function request(path, options = {}, token) {
   let data = null;
   if (text) {
     try { data = JSON.parse(text); }
-    catch { data = { message: text.slice(0, 240) }; }
+    catch {
+      if (res.ok) throw new Error('API trả về dữ liệu không đúng định dạng JSON.');
+      data = { message: text.slice(0, 240) };
+    }
   }
   if (!res.ok) {
-    const message = data?.message || data?.detail || data?.error || `HTTP ${res.status}`;
-    throw new Error(message);
+    const detail = data?.message || data?.detail || data?.error;
+    const error = new Error(typeof detail === 'string' ? detail : `HTTP ${res.status}`);
+    error.status = res.status;
+    throw error;
   }
   return data;
 }

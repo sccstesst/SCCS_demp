@@ -3,12 +3,13 @@ import './workspace.css'
 
 const paths = {
   home: '/', cabinets: '/admin-cabinets.html', mqtt: '/admin-mqtt.html',
-  hardware: '/cabinet-demo.html', access: '/cabinet.html?qr=sccs-demo-cabinet-001-fixed-qr'
+  hardware: '/cabinet-demo.html', access: '/?view=scan',
+  ai: '/admin-ai.html', scan: '/scan-scale.html'
 }
 const items = [
   ['home', 'Tổng quan', '◫'], ['cabinets', 'Tủ & vị trí', '▤'],
-  ['mqtt', 'Giám sát thiết bị', '◉'], ['hardware', 'Trạm phần cứng', '⚙'],
-  ['access', 'Truy cập tủ', '▦']
+  ['mqtt', 'Giám sát thiết bị', '◉'], ['scan', 'Quét QR & cân', '▣'], ['ai', 'Sự kiện AI', '◎'], ['hardware', 'Trạm phần cứng', '⚙'],
+  ['access', 'Quét QR tủ', '▦']
 ]
 
 export default function Workspace({ page, role: suppliedRole, children }) {
@@ -22,7 +23,7 @@ export default function Workspace({ page, role: suppliedRole, children }) {
   }, [])
   const role = suppliedRole ?? storedRole
   const visible = items.filter(([id]) => id === 'home' || id === 'access' ||
-    (id === 'hardware' && ['ADMIN', 'RESTOCKER'].includes(role)) || (role === 'ADMIN' && ['cabinets', 'mqtt'].includes(id)))
+    (id === 'hardware' && ['ADMIN', 'RESTOCKER'].includes(role)) || (role === 'ADMIN' && ['cabinets', 'mqtt', 'ai', 'scan'].includes(id)))
   const title = items.find(([id]) => id === page)?.[1] || 'SCCS'
   return <div className="workspace">
     <aside className={'ws-side' + (menu ? ' is-open' : '')}>

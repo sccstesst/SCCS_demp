@@ -8,6 +8,7 @@ import time
 from .backend_client import BackendEventClient
 from .models import ActionEvent, ActionType, DetectionFrame, TrackDetection, ZoneConfig
 from .tracker_engine import ActionTrackingEngine
+from .tracking_stream import TrackingStream
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,7 @@ def run_yolo_tracking(
     show: bool = False,
     demo_coco: bool = False,
     classes: list[int] | None = None,
+    tracking_api_url: str | None = None,
 ) -> list[ActionEvent]:
     """Run Ultralytics YOLO tracking (best.pt from ST-12 or pretrained) with ByteTrack."""
     try:
@@ -124,6 +126,7 @@ def run_yolo_tracking(
         evidence_root.mkdir(parents=True, exist_ok=True)
 
     model = YOLO(model_path)
+    dashboard = TrackingStream(tracking_api_url, session_id, config) if tracking_api_url else None
     frame_index = 0
     track_kwargs: dict[str, object] = {
         "source": source,
@@ -137,6 +140,8 @@ def run_yolo_tracking(
         track_kwargs["classes"] = [39, 41, 67]
 
     try:
+        if dashboard:
+            dashboard.start()
         stream = model.track(**track_kwargs)
         for result in stream:
             now_ms = int(time.time() * 1000)
@@ -165,6 +170,8 @@ def run_yolo_tracking(
                 detections=detections,
             )
             emitted = engine.process_frame(frame)
+            if dashboard:
+                dashboard.send(frame)
 
             annotated = None
             if (show or (emitted and evidence_root is not None)) and cv2 is not None:
@@ -200,6 +207,8 @@ def run_yolo_tracking(
         logger.error("Camera/YOLO stream interrupted for session_id=%s: %s", session_id, exc)
         raise
     finally:
+        if dashboard:
+            dashboard.close()
         if show and cv2 is not None:
             cv2.destroyAllWindows()
         final_events = engine.flush()
@@ -219,6 +228,7 @@ def main() -> None:
     parser.add_argument("--tracker", default="bytetrack.yaml", help="Ultralytics tracker config")
     parser.add_argument("--evidence-dir", default="evidence", help="Directory for evidence snapshots")
     parser.add_argument("--backend-url", default=None, help="Backend REST endpoint for AI events")
+    parser.add_argument("--tracking-api-url", default=None, help="AI tracking service URL for the live dashboard")
     parser.add_argument("--show", action="store_true", help="Display live OpenCV webcam window with zones & events")
     parser.add_argument("--demo-coco", action="store_true", help="Map COCO bottle/cup/phone to PEPSI/COCA/SKU3 for demo")
     args = parser.parse_args()
@@ -234,6 +244,7 @@ def main() -> None:
         tracker=args.tracker,
         evidence_dir=args.evidence_dir,
         backend_url=args.backend_url,
+        tracking_api_url=args.tracking_api_url,
         show=args.show,
         demo_coco=args.demo_coco,
     )

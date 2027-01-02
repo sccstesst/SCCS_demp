@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import { sessionPresentation } from './cabinetSessionPresentation.js'
+import './cabinet-access.css'
 
 const panel = { background: '#fff', border: '1px solid #dce3ec', borderRadius: 16, padding: 24, boxShadow: '0 12px 35px #10233b12' }
 const button = { border: 0, borderRadius: 9, padding: '12px 18px', background: '#176b55', color: '#fff', fontWeight: 700, cursor: 'pointer' }
@@ -11,6 +13,7 @@ export default function CabinetAccess() {
   const [profile, setProfile] = useState(null)
   const [token, setToken] = useState(() => localStorage.getItem('sccs_token') || '')
   const [session, setSession] = useState(null)
+  const [completed, setCompleted] = useState(false)
   const [email, setEmail] = useState('student@sccs.test')
   const [password, setPassword] = useState('')
   const [doorClosed, setDoorClosed] = useState(false)
@@ -58,6 +61,7 @@ export default function CabinetAccess() {
   }
 
   async function reserveAndOpen() {
+    setCompleted(false)
     setBusy(true); setError(''); setMessage('')
     try {
       let activeSession = session
@@ -81,6 +85,7 @@ export default function CabinetAccess() {
     setBusy(true); setError(''); setMessage('')
     try {
       await api.endCabinetSession(cabinet.id, session.sessionId, token)
+      setCompleted(true)
       setSession(null); setDoorClosed(false)
       setCabinet(await api.resolveCabinetQr(qrToken))
       setMessage('Đã kết thúc phiên. Tủ có thể nhận phiên tiếp theo.')
@@ -90,16 +95,17 @@ export default function CabinetAccess() {
   async function logout() {
     try { await api.logout(token) } catch {}
     localStorage.removeItem('sccs_token'); localStorage.removeItem('sccs_role')
-    window.dispatchEvent(new Event('sccs-session')); setToken(''); setProfile(null); setSession(null)
+    window.dispatchEvent(new Event('sccs-session')); setToken(''); setProfile(null); setSession(null); setCompleted(false)
   }
 
   const activeElsewhere = cabinet?.hasActiveSession && !session
   const canOpen = cabinet?.status === 'AVAILABLE' && cabinet?.deviceOnline && profile?.role === 'STUDENT' && !activeElsewhere
+  const progress = sessionPresentation(session?.state, completed)
 
-  return <main className="cabinet-access-page" style={{ minHeight: '100vh', background: '#f2f5f6', padding: '32px 16px', fontFamily: 'system-ui,-apple-system,Segoe UI,sans-serif', color: '#172b35' }}>
-    <section style={{ ...panel, maxWidth: 620, margin: '0 auto' }}>
+  return <main className="cabinet-access-page">
+    <section className="cabinet-access-card">
       <div className="ws-kicker">Truy cập bằng QR</div>
-      <h1 style={{ marginBottom: 6 }}>Truy cập tủ SCCS</h1>
+      <h1>Truy cập tủ SCCS</h1>
       {!cabinet && !error && <p>Đang tra cứu QR…</p>}
       {cabinet && <>
         <h2 style={{ marginBottom: 4 }}>{cabinet.name}</h2>
@@ -119,7 +125,9 @@ export default function CabinetAccess() {
           <p>Đã đăng nhập với vai trò <strong>{profile.role}</strong>.</p>
           {profile.role !== 'STUDENT' && <p>Chỉ tài khoản Student được mở phiên mua hàng.</p>}
           {activeElsewhere && <p role="status" style={{ color: '#8b4b00', background: '#fff5e6', padding: 12, borderRadius: 8 }}>Tủ đang có phiên truy cập khác. Phiên mới chưa được cấp.</p>}
-          {session && <p role="status" style={{ background: '#eef4fa', padding: 12, borderRadius: 8 }}>Phiên của bạn: <strong>{session.state}</strong>. Session ID: {session.sessionId}</p>}
+          <div className={'cabinet-session ' + progress.tone} role="status"><strong>{progress.label}</strong>
+            <ol>{['Chờ mở', 'Đang mua', 'Hoàn tất'].map((label, i) => <li key={label} aria-current={progress.step === i + 1 ? 'step' : undefined}>{label}</li>)}</ol>
+          </div>
           {!session && <button style={button} disabled={busy || !canOpen} onClick={reserveAndOpen}>Yêu cầu mở tủ</button>}
           {session?.state === 'OPEN_PENDING' && <button style={button} disabled={busy} onClick={reserveAndOpen}>Gửi lại lệnh mở</button>}
           {session && <div style={{ marginTop: 20, borderTop: '1px solid #e0e6eb', paddingTop: 16 }}>

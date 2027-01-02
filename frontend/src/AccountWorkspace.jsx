@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Workspace from './Workspace.jsx'
+import QrScanner from './QrScanner.jsx'
+import { parseCabinetQr } from './scanScale.js'
 
 const fields = {
   studentCode: ['Mã sinh viên', 'text'], fullName: ['Họ và tên', 'text'],
@@ -18,19 +20,28 @@ function CabinetArt() {
     <span key={i}><i /></span>)}</div>
 }
 export default function AccountWorkspace(p) {
-  const [view, setView] = useState('overview')
+  const [view, setView] = useState(() => new URLSearchParams(window.location.search).get('view') === 'scan' ? 'scan' : 'overview')
+  const [qrInput, setQrInput] = useState('')
+  const [qrError, setQrError] = useState('')
   const { profile, tab, setTab, loading, message } = p
+  function openQr(value) {
+    try {
+      const qr = parseCabinetQr(value)
+      window.location.assign('/cabinet.html?qr=' + encodeURIComponent(qr))
+    } catch (err) { setQrError(err.message) }
+  }
   const links = [
-    ['▦','Truy cập tủ','Mở trang truy cập bằng QR tủ demo.','/cabinet.html?qr=sccs-demo-cabinet-001-fixed-qr'],
     ...(profile?.role === 'ADMIN' ? [
       ['▤','Tủ & vị trí','Quản lý vị trí, tủ và mã QR cố định.','/admin-cabinets.html'],
-      ['◉','Giám sát thiết bị','Theo dõi trạng thái và sự kiện MQTT.','/admin-mqtt.html']
+      ['◉','Giám sát thiết bị','Theo dõi trạng thái và sự kiện MQTT.','/admin-mqtt.html'],
+      ['▣','Quét QR & cân','Thử camera QR và theo dõi số cân MQTT.','/scan-scale.html'],
+      ['◎','Sự kiện AI','Theo dõi hành động lấy và đặt lại sản phẩm theo phiên.','/admin-ai.html']
     ] : []),
     ...(['ADMIN','RESTOCKER'].includes(profile?.role) ? [
       ['⚙','Trạm phần cứng','Kiểm tra cân, khóa và nguồn dữ liệu.','/cabinet-demo.html']
     ] : [])
   ]
-  return <Workspace page="home" role={profile?.role || ''}>
+  return <Workspace page={view === 'scan' ? 'access' : 'home'} role={profile?.role || ''}>
     {message.text && <div className={'alert ' + message.type} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</div>}
     {!profile ? <section className="ws-login">
       <div className="ws-login-intro"><div><div className="ws-kicker">Smart Campus</div>
@@ -48,13 +59,16 @@ export default function AccountWorkspace(p) {
       </div>
     </section> : <>
       <div className="ws-heading"><div className="ws-kicker">SCCS Workspace</div>
-        <h1>{view === 'overview' ? 'Tổng quan' : view === 'profile' ? 'Hồ sơ cá nhân' : view === 'password' ? 'Đổi mật khẩu' : 'Quản lý sinh viên'}</h1>
+        <h1>{view === 'overview' ? 'Tổng quan' : view === 'scan' ? 'Quét QR tủ' : view === 'profile' ? 'Hồ sơ cá nhân' : view === 'password' ? 'Đổi mật khẩu' : 'Quản lý sinh viên'}</h1>
         <p>{view === 'overview' ? 'Xin chào ' + (profile.fullName || profile.email) + '.' : 'Quản lý thông tin trong không gian SCCS.'}</p>
       </div>
-      <div className="ws-tabs" role="tablist">{[['overview','Tổng quan'],['profile','Hồ sơ'],['password','Mật khẩu'],
+      <div className="ws-tabs" role="tablist">{[['overview','Tổng quan'],['scan','Quét QR'],['profile','Hồ sơ'],['password','Mật khẩu'],
         ...(profile.role === 'ADMIN' ? [['students','Sinh viên']] : [])].map(([id,label]) =>
         <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
       {view === 'overview' && <>
+        <section className="ws-scan-hero"><div><div className="ws-kicker">Truy cập tủ</div>
+          <h2>Quét mã QR trên tủ</h2><p>Dùng camera điện thoại hoặc chọn ảnh để nhận diện tủ.</p></div>
+          <a className="ws-button" href="/?view=scan">Mở trình quét QR →</a></section>
         <section className="ws-section"><h2>Chức năng</h2><div className="ws-grid">{links.map(([icon,title,desc,href]) =>
           <a className="ws-tile" href={href} key={href}><span className="ws-tile-icon" aria-hidden="true">{icon}</span>
             <strong>{title}</strong><small>{desc}</small></a>)}</div></section>
@@ -62,6 +76,14 @@ export default function AccountWorkspace(p) {
           <div className="ws-actions"><button type="button" onClick={() => setView('profile')}>Xem hồ sơ</button>
           <button className="secondary" type="button" onClick={p.handleLogout}>Đăng xuất</button></div></section>
       </>}
+      {view === 'scan' && <section className="ws-panel ws-qr-panel"><h2>Camera quét QR</h2>
+        <p>Cho phép camera, đưa mã trên tủ vào khung. Bạn cũng có thể chọn ảnh hoặc nhập mã.</p>
+        <QrScanner onScan={value => { setQrError(''); openQr(value) }} />
+        <form className="ws-qr-form" onSubmit={e => { e.preventDefault(); setQrError(''); openQr(qrInput) }}>
+          <label className="ws-field">Mã hoặc đường dẫn QR<input required value={qrInput} onChange={e => setQrInput(e.target.value)} placeholder="Dán mã QR tủ" /></label>
+          <button>Tra cứu tủ</button></form>
+        {qrError && <p className="qr-error" role="alert">{qrError}</p>}
+      </section>}
       {view === 'profile' && <section className="ws-panel"><h2>Thông tin cá nhân</h2><p>{profile.email}</p>
         <form onSubmit={p.handleUpdateProfile}><div className="ws-form-grid"><Fields value={p.profileForm} setValue={p.setProfileForm} /></div>
           <div><button disabled={loading}>Lưu hồ sơ</button></div></form></section>}
